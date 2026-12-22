@@ -39,7 +39,8 @@ Deviations from the house style:
 - `obj`: transform totality and type check, nullish prop expressions,
   array-as-props, prop dropping, own-property-only reads.
 - `union`: own-property discriminator read, required `options`, matched key
-  as output, `__proto__` safety.
+  as output, a boolean or number discriminator that keeps its type,
+  `__proto__` safety.
 - Expression syntax: shorthand modifiers (`nullable`/`before`/`after`/
   `optional` in a props-shorthand object), the error for a type written under
   one of these names, escape hatch stripping, string registry entries, invalid

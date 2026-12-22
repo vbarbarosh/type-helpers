@@ -156,19 +156,22 @@ const standard_types = {
         const prop = params.prop ?? 'type';
         // Own property only, so `{}` never matches an option through Object.prototype
         const value = get_own(input, prop);
-        // The output discriminator is always the matched option key, so raw input values never leak into the result.
-        let type = own_key(params.options, value);
+
+        let matched = value;
+        let type = own_key(params.options, matched);
         let expr2 = type === undefined ? undefined : params.options[type];
         if (!expr2) {
-            type = own_key(params.options, params.default);
+            matched = params.default;
+            type = own_key(params.options, matched);
             expr2 = type === undefined ? undefined : params.options[type];
         }
         if (!expr2) {
             throw new Error(`Union type option not found: prop=${prop}, value=${safe_str(value, typeof value)}, default=${safe_str(params.default, typeof params.default)}`);
         }
-        // An option may list the discriminator among its own props. The key is written
-        // first to stay the first key, and again last so the option cannot overwrite it.
-        return {[prop]: type, ...make(input, expr2, types), [prop]: type};
+        const discriminator = discriminator_from_key(type, matched);
+        // An option may list the discriminator among its own props. It is written first
+        // to stay the first key, and again last so the option cannot overwrite it.
+        return {[prop]: discriminator, ...make(input, expr2, types), [prop]: discriminator};
     },
 };
 
@@ -210,6 +213,20 @@ function own_key(input, key)
     catch (error) {
         return undefined;
     }
+}
+
+// The output discriminator of a union is made from the matched option key, so raw input
+// never leaks into the result. Keys are strings: a boolean or a number that matched one
+// gets its type back, or `false` would come out as 'false', which counts as true.
+function discriminator_from_key(key, matched)
+{
+    if (typeof matched === 'boolean') {
+        return key === 'true';
+    }
+    if (Number.isFinite(matched)) {
+        return Number(key);
+    }
+    return key;
 }
 
 // In the object shorthand [before], [after], [nullable] and [optional] are modifiers,

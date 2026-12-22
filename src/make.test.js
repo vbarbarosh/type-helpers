@@ -485,6 +485,32 @@ describe('make', function () {
             assert.deepStrictEqual(make({kind: new String('text'), value: 'x'}, expr), {kind: 'text', value: 'x'});
             assert.deepStrictEqual(make({kind: {toString: () => 'text'}, value: 'x'}, expr), {kind: 'text', value: 'x'});
         });
+        it('should keep the type of a boolean discriminator', function () {
+            const expr = {type: 'union', prop: 'ok', default: false, options: {true: {id: 'str'}, false: {error: 'str'}}};
+            assert.deepStrictEqual(make({ok: true, id: 'p1'}, expr), {ok: true, id: 'p1'});
+            assert.deepStrictEqual(make({ok: false, error: 'x'}, expr), {ok: false, error: 'x'});
+            // the default keeps its type too
+            assert.deepStrictEqual(make({ok: 'BOGUS'}, expr), {ok: false, error: ''});
+            assert.deepStrictEqual(make(null, {...expr, default: true}), {ok: true, id: ''});
+            // it is the first key, wherever the input had it
+            assert.deepStrictEqual(Object.keys(make({error: 'x', ok: false}, expr)), ['ok', 'error']);
+            // option names match by their text, and a text stays a text
+            assert.deepStrictEqual(make({ok: 'false'}, expr), {ok: 'false', error: ''});
+            assert.deepStrictEqual(make({ok: new Boolean(false)}, expr), {ok: 'false', error: ''});
+        });
+        it('should keep the type of a number discriminator', function () {
+            const expr = {type: 'union', prop: 'version', options: {0: {}, 1: {a: 'int'}, 2.5: {b: 'int'}, NaN: {}, Infinity: {}}};
+            assert.deepStrictEqual(make({version: 1}, expr), {version: 1, a: 0});
+            assert.deepStrictEqual(make({version: 2.5}, expr), {version: 2.5, b: 0});
+            assert.deepStrictEqual(make({version: -0}, expr), {version: 0});
+            // everything else comes out as the name of the option
+            assert.deepStrictEqual(make({version: '1'}, expr), {version: '1', a: 0});
+            assert.deepStrictEqual(make({version: [1]}, expr), {version: '1', a: 0});
+            assert.deepStrictEqual(make({version: 1n}, expr), {version: '1', a: 0});
+            assert.deepStrictEqual(make({version: new Number(1)}, expr), {version: '1', a: 0});
+            assert.deepStrictEqual(make({version: NaN}, expr), {version: 'NaN'});
+            assert.deepStrictEqual(make({version: Infinity}, expr), {version: 'Infinity'});
+        });
         it('should keep the matched option key when an option declares the discriminator among its props', function () {
             const expr = {
                 type: 'union',
@@ -517,6 +543,16 @@ describe('make', function () {
                 assert.ok(out.kind === 'text' || out.kind === 'num', item.label);
                 assert.deepStrictEqual(make(out, expr), out, item.label);
             });
+        });
+        it('should give back the name of an option, or the boolean or number of that name, for every edge value', function () {
+            const names = ['true', 'false', '0', '1', '-1', 'null', 'NaN', ''];
+            const expr = {type: 'union', prop: 'kind', default: false, options: Object.fromEntries(names.map(v => [v, {value: 'str'}]))};
+            for (const item of edge_values) {
+                const out = make({kind: item.value}, expr);
+                assert.ok(['string', 'boolean', 'number'].includes(typeof out.kind), item.label);
+                assert.ok(names.includes(String(out.kind)), item.label);
+                assert.deepStrictEqual(make(out, expr), out, item.label);
+            }
         });
         it('should write a __proto__ discriminator as an own property', function () {
             const input = JSON.parse('{"__proto__":"safe","name":"admin"}');

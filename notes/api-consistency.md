@@ -23,6 +23,10 @@
   own-property lookup; inherited names are not treated as schema entries.
   Since 2026-09-02 the same holds for reads *from input*: `obj` props and
   the `union` discriminator are own properties only.
+- A `union` matches its options by the text of the discriminator, since keys
+  are strings. What comes out is the key, with the type of a boolean or a
+  number given back (`false`, not `'false'`, which is truthy); arrays and
+  objects that read like a key never get into the output.
 - Reserved modifiers (`nullable`, `before`, `after`, `optional`) mean the
   same thing in every expression form — explicit, props-shorthand, and the
   `type: [...]` escape hatch. A prop literally named like one needs the

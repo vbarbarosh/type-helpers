@@ -421,13 +421,14 @@ assert.deepStrictEqual(make(null, user), {name: ''});
 
 An object whose shape is determined by the value of one of its properties
 (a [discriminated union](https://zod.dev/?id=discriminated-unions)). The
-discriminator property is named by `prop` (default: `type`), is read as an
-own property of the input, and is always present in the output as the matched
-option key. `options` is required (a schema error otherwise). Each option's value is any
-expression, including the name of a registry type. When input doesn't match
-any option, the `default` option is used; when there is no valid `default`
-either, an error is thrown — ⚠️ the one case where input data, not just a bad
-schema, can throw; give the union a valid `default` to keep `make` total.
+discriminator property is named by `prop` (default: `type`), is read as an own
+property of the input, and is always present in the output as the matched
+option key; a boolean or a number keeps its type. `options` is required (a
+schema error otherwise). Each option's value is any expression, including the
+name of a registry type. When input doesn't match any option, the `default`
+option is used; when there is no valid `default` either, an error is thrown —
+⚠️ the one case where input data, not just a bad schema, can throw; give the
+union a valid `default` to keep `make` total.
 
 ```js
 const types = {
@@ -456,6 +457,29 @@ const types = {
 
 assert.deepStrictEqual(make(null, 'widget', types), {kind: 'text', value: ''});
 assert.deepStrictEqual(make({kind: 'submit'}, 'widget', types), {kind: 'submit', label: '', name: '', value: ''});
+```
+
+⚠️ A gotcha when the discriminator is `true` or `false`: the names of options
+are always texts, so `false` and `'false'` pick the same option, but each comes
+out as it came in, and the text `'false'` counts as true:
+
+```js
+const payment = {
+    type: 'union',
+    prop: 'ok',
+    default: false,
+    options: {
+        true: {id: 'str'},
+        false: {error: 'str'},
+    },
+};
+
+assert.deepStrictEqual(make({ok: false, error: 'No money'}, payment), {ok: false, error: 'No money'});
+assert.deepStrictEqual(make({ok: 'false', error: 'No money'}, payment), {ok: 'false', error: 'No money'}); // ⚠️ if (ok) is true
+
+// A form or a query string brings texts: turn it into a boolean first
+const payment_from_form = {...payment, before: v => ({...v, ok: [true, 'true'].includes(v?.ok)})};
+assert.deepStrictEqual(make({ok: 'false', error: 'No money'}, payment_from_form), {ok: false, error: 'No money'});
 ```
 
 ## 🛠 Custom types
