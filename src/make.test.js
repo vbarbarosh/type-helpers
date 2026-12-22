@@ -353,6 +353,17 @@ describe('make', function () {
             assert.ok(0 in make([,,], expr));
             assert.deepStrictEqual(make({a: [,,]}, {a: {type: 'array', of: 'str'}}), {a: ['', '']});
         });
+        it('should pad with the default of the type, as for a hole and in a tuple', function () {
+            const auto = {type: 'any', default: 'auto'};
+            assert.deepStrictEqual(make({}, {sizes: {type: 'array', of: auto, min: 2}}), {sizes: ['auto', 'auto']});
+            assert.deepStrictEqual(make([], {type: 'array', of: {type: 'enum', options: ['a', null]}, min: 1}), ['a']);
+            assert.deepStrictEqual(make([], {type: 'array', of: (v = 'x') => v, min: 1}), ['x']);
+            for (const of of ['raw', 'int', auto, {w: 'int'}, {type: 'int', nullable: true}]) {
+                const padded = make([], {type: 'array', of, min: 2});
+                assert.deepStrictEqual(padded, make([,,], {type: 'array', of}));
+                assert.deepStrictEqual(padded, make([], {type: 'tuple', items: [of, of]}));
+            }
+        });
         it('array of bool, min=1', function () {
             assert.deepStrictEqual(make([0, -1, 'a'], {type: 'array', of: 'bool'}), [false, true, true], 'array of bool, min=1');
             assert.deepStrictEqual(make('a', {type: 'array', of: 'int'}), [], 'array of int');

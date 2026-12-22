@@ -10,6 +10,10 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
   the object shorthand throws an error. Since 0.4.0 such a property was
   missing from the output, and nothing said so. It needs the explicit form,
   `{type: 'obj', props: {...}}`.
+- `make`: an `array` shorter than its `min` is padded with the default of its
+  type. It was padded with `null` where the type lets `null` through:
+  `{type: 'any', default: 'auto'}`, an `enum` that allows it, a function.
+  Without `of` it is padded with `undefined`, as a `tuple` is.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.

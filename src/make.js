@@ -96,7 +96,8 @@ const standard_types = {
             out = [];
         }
         while (out.length < conf.min) {
-            out.push(make(null, conf.of, types));
+            // undefined, not null: a missing item gets the default of its type, as in a tuple
+            out.push(make(undefined, conf.of, types));
         }
         return out;
     },
