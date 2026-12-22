@@ -166,7 +166,7 @@ const standard_types = {
             expr2 = type === undefined ? undefined : params.options[type];
         }
         if (!expr2) {
-            throw new Error(`Union type option not found: prop=${prop}, value=${safe_str(value, typeof value)}, default=${safe_str(params.default, typeof params.default)}`);
+            throw new Error(`Union type option not found: prop=${prop}, value=${input_label(value)}, default=${safe_str(params.default, typeof params.default)}`);
         }
         const discriminator = discriminator_from_key(type, matched);
         // An option may list the discriminator among its own props. It is written first
@@ -200,6 +200,15 @@ function type_label(value)
     catch (error) {
         return typeof value;
     }
+}
+
+// Render a value of the input for an error message. The message may end up in a
+// log, so the value is cut short and stays on one line.
+function input_label(value)
+{
+    const text = safe_str(value, typeof value);
+    const short = (text.length > 50) ? `${text.slice(0, 50)}...` : text;
+    return JSON.stringify(short).slice(1, -1);
 }
 
 // Coerce [key] into a property-key string and return it when it is an own

@@ -543,6 +543,13 @@ describe('make', function () {
             const expr = {type: 'union', prop: 'kind', options: {a: {v: 'str'}}};
             assert.throws(() => make({kind: 'x'}, expr), new Error(`Union type option not found: prop=kind, value=x, default=undefined`));
         });
+        it('should show the first 50 characters of the input value in the error message, on one line', function () {
+            const expr = {type: 'union', prop: 'kind', options: {a: {v: 'str'}}};
+            const x50 = 'x'.repeat(50);
+            assert.throws(() => make({kind: x50}, expr), new Error(`Union type option not found: prop=kind, value=${x50}, default=undefined`));
+            assert.throws(() => make({kind: `${x50}y`}, expr), new Error(`Union type option not found: prop=kind, value=${x50}..., default=undefined`));
+            assert.throws(() => make({kind: 'a\r\nb\u001b[2J'}, expr), new Error('Union type option not found: prop=kind, value=a\\r\\nb\\u001b[2J, default=undefined'));
+        });
         it('should throw "Union type option not found" even when the discriminator cannot be coerced to a string', function () {
             const expr = {type: 'union', prop: 'kind', options: {a: {v: 'str'}}};
             assert.throws(() => make({kind: Object.create(null)}, expr), new Error(`Union type option not found: prop=kind, value=object, default=undefined`));

@@ -39,6 +39,10 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
   object (it gave `{}`), and a hole among the `items` of a `tuple`.
 - `make`: `-0` comes out of an `enum` and of `tags` as `0`, as it does from
   every other type.
+- `make`: the error of a `union` that has no option for the input shows the
+  first 50 characters of it, on one line; it repeated all of it.
+- `make`: the `options` of a `union` written as an array are matched by index
+  only; the text `'length'` was taken for one of them and threw an error.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.
