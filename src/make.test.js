@@ -256,6 +256,12 @@ describe('make', function () {
             // no parameter of obj, so it is ignored, as with {type: 'obj'}
             assert.deepStrictEqual(make({type: 'box', w: 5}, {type: 'shape', default: 5}, types), {type: 'box', w: 5});
         });
+        it('should throw when type is escaped with anything but one item', function () {
+            const expected = new Error('[type] as an array should have one item, the type of a prop named type');
+            assert.throws(() => make({}, {type: ['str', 'int']}), expected);
+            assert.throws(() => make({}, {type: []}), expected);
+            assert.throws(() => make({}, 'shape', {shape: {type: ['str', 'int']}}), expected);
+        });
         it('should keep the order of the schema when type is escaped as an object property', function () {
             const expr = {w: 'int', type: ['str'], h: 'int'};
             assert.deepStrictEqual(Object.keys(make({}, expr)), ['w', 'type', 'h']);
@@ -455,6 +461,10 @@ describe('make', function () {
             assert.throws(() => make(null, 'tuple'), new Error('[type=tuple] should have at least one item'));
             assert.throws(() => make(null, {type: 'tuple', items: []}), new Error('[type=tuple] should have at least one item'));
         });
+        it('should refuse a hole among the items, as it refuses undefined', function () {
+            assert.throws(() => make([1, 2], {type: 'tuple', items: [, 'int']}), new Error('Empty expressions are not allowed'));
+            assert.throws(() => make([1, 2], {type: 'tuple', items: [undefined, 'int']}), new Error('Empty expressions are not allowed'));
+        });
     });
     describe('built-in types • tags', function () {
         it('should throw "[type=tags] should have options defined"', function () {
@@ -499,8 +509,19 @@ describe('make', function () {
             assert.throws(() => make({}, {x: null}), new Error('Empty expressions are not allowed'));
             assert.throws(() => make({}, {type: 'obj', props: {x: undefined}}), new Error('Empty expressions are not allowed'));
         });
+        it('should throw "[type=obj] props should be an object"', function () {
+            for (const props of [5, 'ab', true, () => ({a: 'int'})]) {
+                assert.throws(() => make({a: 1}, {type: 'obj', props}), new Error('[type=obj] props should be an object'));
+            }
+            assert.deepStrictEqual(make({a: 1}, {type: 'obj', props: null}), {});
+        });
     });
     describe('built-in types • union', function () {
+        it('should match the items of an array of options by their index, and nothing else of the array', function () {
+            const expr = {type: 'union', prop: 'version', default: 0, options: [{a: 'int'}, {b: 'int'}]};
+            assert.deepStrictEqual(make({version: 1, b: 2}, expr), {version: 1, b: 2});
+            assert.deepStrictEqual(make({version: 'length'}, expr), {version: 0, a: 0});
+        });
         it('should throw "[type=union] should have options defined"', function () {
             assert.throws(() => make(null, 'union'), new Error('[type=union] should have options defined'));
             assert.throws(() => make(null, {type: 'union', options: 'a'}), new Error('[type=union] should have options defined'));

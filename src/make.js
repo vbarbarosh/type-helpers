@@ -104,7 +104,8 @@ const standard_types = {
             throw new Error('[type=tuple] should have at least one item');
         }
         const values = is_array(input) ? input : [];
-        return params.items.map((v,i) => make(values[i], v, types));
+        // Array.from visits holes (map skips them), so a hole among the items is an empty expression
+        return Array.from(params.items, (v, i) => make(values[i], v, types));
     },
     // {type: 'tags', options: ['foo', 'bar', 'baz'], nullable: false, before: input => input, after: out => out}
     tags: function (input, params) {
@@ -130,6 +131,9 @@ const standard_types = {
     obj: function (input, params, types) {
         if (params.transform && !is_fn(params.transform)) {
             throw new Error('[type=obj] transform should be a function');
+        }
+        if (params.props && (typeof params.props !== 'object')) {
+            throw new Error('[type=obj] props should be an object');
         }
         const value_obj = safe_obj(params.transform ? params.transform(input) : input);
         return Object.fromEntries(Object.entries(params.props||{}).map(function ([k, v]) {
@@ -201,12 +205,13 @@ function type_label(value)
 }
 
 // Coerce [key] into a property-key string and return it when it is an own
-// property of [input]. Keys whose string coercion throws match nothing.
+// property of [input] that Object.keys would list: 'length' is no option of a
+// union whose options are an array. Keys whose string coercion throws match nothing.
 function own_key(input, key)
 {
     try {
         const tmp = `${key}`;
-        return (!!input && Object.hasOwn(input, tmp)) ? tmp : undefined;
+        return (!!input && Object.prototype.propertyIsEnumerable.call(input, tmp)) ? tmp : undefined;
     }
     catch (error) {
         return undefined;
@@ -268,6 +273,9 @@ function obj_from_shorthand(expr)
     // [optional] was already read by the enclosing obj
     const {nullable, before, after, optional, ...props} = expr;
     if (is_array(expr.type)) {
+        if (expr.type.length !== 1) {
+            throw new Error('[type] as an array should have one item, the type of a prop named type');
+        }
         props.type = expr.type[0];
     }
     return {type: 'obj', props, nullable, before, after};

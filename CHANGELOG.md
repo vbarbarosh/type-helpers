@@ -34,6 +34,9 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
   the name of a registered type it took away what that type had:
   `{type: 'size', max: undefined}` had no `max`. An `enum` with
   `default: undefined` gives its first option.
+- `make`: three wrong expressions throw an error instead of meaning something
+  else: `type: ['str', 'int']` (the second was dropped), `props` that is not an
+  object (it gave `{}`), and a hole among the `items` of a `tuple`.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.
