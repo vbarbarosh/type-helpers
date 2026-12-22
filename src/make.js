@@ -139,6 +139,7 @@ const standard_types = {
             // (constructor, toString, ...) to raw/any/function-typed props.
             const value = get_own(value_obj, k);
             if (v?.optional && value === undefined) {
+                assert_valid_modifiers(v);
                 return null;
             }
             return [k, make(value, v, types)];
@@ -211,6 +212,34 @@ function own_key(input, key)
     }
 }
 
+// In the object shorthand [before], [after], [nullable] and [optional] are modifiers,
+// never props. A type written under one of these names is a prop somebody expects to
+// get, so refuse it instead of dropping it.
+function assert_valid_modifiers(expr)
+{
+    if (('type' in expr) && !is_array(expr.type)) {
+        // Not a shorthand: a type names its own parameters as it likes
+        return;
+    }
+    if (expr.before && !is_fn(expr.before)) {
+        throw new Error("[before] should be a function; a prop of this name needs {type: 'obj', props: {...}}");
+    }
+    if (expr.after && !is_fn(expr.after)) {
+        throw new Error("[after] should be a function; a prop of this name needs {type: 'obj', props: {...}}");
+    }
+    if (is_type_like(expr.nullable)) {
+        throw new Error("[nullable] should be a boolean; a prop of this name needs {type: 'obj', props: {...}}");
+    }
+    if (is_type_like(expr.optional)) {
+        throw new Error("[optional] should be a boolean; a prop of this name needs {type: 'obj', props: {...}}");
+    }
+}
+
+function is_type_like(value)
+{
+    return !!value && (is_str(value) || is_fn(value) || (typeof value === 'object'));
+}
+
 // A type that expands itself through defaults ({a: {b: 'a'}}, or an array of
 // itself with min > 0) recurses forever; the alias-path guard only covers
 // name -> name alias chains. Every level of the value (a prop, an item, a union
@@ -251,21 +280,18 @@ function make_impl(input, expr, types, alias_path)
         throw new Error(`Invalid expression: ${String(expr)}`);
     }
 
-    // 🤯 {type: 'array', of: 'int', min: 5, nullable: true}
-    if (expr.nullable && (input === null || input === undefined)) {
-        return null;
-    }
-
     // 🩼 When `expr` is an object, it is the same as `{type: 'obj', props: ...}`, unless it has `type` property.
     //    Reserved modifiers stay modifiers here (`optional` was already read by the enclosing obj);
     //    a prop with one of these names needs the explicit {type: 'obj', props: {...}} form.
     if (!('type' in expr)) {
+        assert_valid_modifiers(expr);
         const {nullable, before, after, optional, ...props} = expr;
         // Through make_impl, not make: rewriting an expression is not a level of depth
         return make_impl(input, {type: 'obj', props, nullable, before, after}, types, alias_path);
     }
     // 🩼 A way to remove special meaning from `type` property is to wrap its value into array
     if (is_array(expr.type)) {
+        assert_valid_modifiers(expr);
         const {type, nullable, before, after, optional, ...props} = expr;
         return make_impl(input, {
             type: 'obj',
@@ -274,6 +300,11 @@ function make_impl(input, expr, types, alias_path)
             before,
             after,
         }, types, alias_path);
+    }
+
+    // 🤯 {type: 'array', of: 'int', min: 5, nullable: true}
+    if (expr.nullable && (input === null || input === undefined)) {
+        return null;
     }
 
     // Standard types
@@ -322,6 +353,7 @@ function make_impl(input, expr, types, alias_path)
         }
         // Custom type defined without [type] property is a set of props for [obj].
         // What the expression that referred to it adds stays on top, as in the alias branch.
+        assert_valid_modifiers(custom_type);
         const {type, optional, ...use_site} = expr;
         const {nullable, before, after, optional: own_optional, ...props} = custom_type;
         return make_impl(input, {type: 'obj', props, nullable, before, after, ...use_site}, types, alias_path);

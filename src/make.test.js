@@ -128,6 +128,48 @@ describe('make', function () {
             // a prop named like a modifier needs the explicit form
             assert.deepStrictEqual(make({after: 2}, {type: 'obj', props: {after: 'int'}}), {after: 2});
         });
+        it('should refuse a prop named like a modifier in a shorthand instead of dropping it', function () {
+            const error_by_name = {
+                before: new Error("[before] should be a function; a prop of this name needs {type: 'obj', props: {...}}"),
+                after: new Error("[after] should be a function; a prop of this name needs {type: 'obj', props: {...}}"),
+                nullable: new Error("[nullable] should be a boolean; a prop of this name needs {type: 'obj', props: {...}}"),
+                optional: new Error("[optional] should be a boolean; a prop of this name needs {type: 'obj', props: {...}}"),
+            };
+            for (const [name, error] of Object.entries(error_by_name)) {
+                for (const type of ['str', {type: 'str'}, {w: 'int'}]) {
+                    const props = {limit: 'int', [name]: type};
+                    const escaped = {type: ['str'], ...props};
+                    for (const expr of [props, escaped]) {
+                        assert.throws(() => make({}, expr), error);
+                        assert.throws(() => make({}, 'page', {page: expr}), error);
+                        // nullable and optional must not answer before the check
+                        assert.throws(() => make(null, expr), error);
+                        assert.throws(() => make({}, {page: expr}), error);
+                    }
+                    // the explicit form has the prop
+                    assert.deepStrictEqual(Object.keys(make({}, {type: 'obj', props})), ['limit', name]);
+                }
+            }
+            // a function is a hook under before and after, and a type under the other two
+            assert.throws(() => make({}, {limit: 'int', nullable: v => v}), error_by_name.nullable);
+            assert.throws(() => make({}, {limit: 'int', optional: v => v}), error_by_name.optional);
+        });
+        it('should accept modifiers which are off or merely truthy', function () {
+            for (const off of [undefined, null, false, 0, '']) {
+                const expr = {before: off, after: off, nullable: off, optional: off, a: 'int'};
+                assert.deepStrictEqual(make({a: 1}, expr), {a: 1});
+            }
+            assert.strictEqual(make(null, {nullable: 1, a: 'int'}), null);
+            assert.deepStrictEqual(make({}, {x: {optional: 1, a: 'int'}}), {});
+        });
+        it('should let a type have parameters named like modifiers', function () {
+            function not_before(input, params) {
+                return (input > params.after) ? input : params.after;
+            }
+            assert.strictEqual(make('2025', {type: not_before, after: '2026'}), '2026');
+            assert.strictEqual(make('2027', {type: 'not_before', after: '2026'}, {not_before}), '2027');
+            assert.deepStrictEqual(make({}, {x: {type: not_before, after: '2026', optional: true}}), {});
+        });
         it('should keep the modifiers of an expression that refers to a registry type written as props', function () {
             const types = {position: {top: 'int', left: 'int'}};
             assert.strictEqual(make({top: 5}, {type: 'position', after: () => 'AFTER'}, types), 'AFTER');

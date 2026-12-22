@@ -41,8 +41,9 @@ Deviations from the house style:
 - `union`: own-property discriminator read, required `options`, matched key
   as output, `__proto__` safety.
 - Expression syntax: shorthand modifiers (`nullable`/`before`/`after`/
-  `optional` in a props-shorthand object), escape hatch stripping, string
-  registry entries, invalid registry entries, unprintable type names.
+  `optional` in a props-shorthand object), the error for a type written under
+  one of these names, escape hatch stripping, string registry entries, invalid
+  registry entries, unprintable type names.
 - **Policy coverage**: array-as-props in `obj`, `min > max`, and built-in
   shadowing are all decided and pinned by regressions; the enum transform
   regression pins the as-is `default` policy.

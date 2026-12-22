@@ -27,7 +27,10 @@
   same thing in every expression form — explicit, props-shorthand, and the
   `type: [...]` escape hatch. A prop literally named like one needs the
   explicit `{type: 'obj', props}` form, the same way a prop named `type`
-  needs the escape hatch.
+  needs the escape hatch. A type written under one of these names in either
+  shorthand is a schema error, since the prop would silently be missing from
+  the output. In an explicit expression nothing is checked: the parameters of
+  a function type may have these names.
 - Registry entries accept one more shape: a bare type name (`id: 'str'`).
   Anything that is not a string, function, or object is a schema error.
 - Function-kind detection: `is_fn_gen`, `is_fn_async`, and `is_fn_gen_async`

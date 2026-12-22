@@ -105,6 +105,17 @@ prop, not an object with two — so a property literally named `nullable`,
 | `function` | ``make(input, v => `[${v}]`)`` →<br/>``make(input, {type: v => `[${v}]`})``                          |
 | `object`   | `make(input, {w: 'int', h: 'int'})` →<br/>`make(input, {type: 'obj', props: {w: 'int', h: 'int'}})` |
 
+In the object shorthand a type written under `nullable`, `before`, `after`, or
+`optional` throws an error, so the property does not get lost unnoticed. A
+function under `before` or `after` is always a hook.
+
+```js
+const page = {limit: 'int', after: 'str'};
+
+assert.throws(() => make({after: 'c_81'}, page)); // [after] should be a function; ...
+assert.deepStrictEqual(make({after: 'c_81'}, {type: 'obj', props: page}), {limit: 0, after: 'c_81'});
+```
+
 ### nullable
 
 When **nullable** evaluates to `true`, `make` returns `null` immediately when
@@ -153,7 +164,8 @@ assert.deepStrictEqual(
 ```
 
 `nullable`, `before`, `after`, and `optional` remain expression modifiers in
-this form; they are not emitted as properties of the resulting object.
+this form; they are not emitted as properties of the resulting object, and a
+type written under one of these names throws the same error.
 
 ## 📦 Built-in types
 
