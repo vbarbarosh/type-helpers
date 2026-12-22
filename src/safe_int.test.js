@@ -137,4 +137,56 @@ describe('safe_int', function () {
             assert.strictEqual(safe_int(Number.MIN_SAFE_INTEGER, empty_value), Number.MIN_SAFE_INTEGER);
         });
     });
+    describe('min and max', function () {
+        it('should clamp into [min, max]', function () {
+            assert.strictEqual(safe_int(5, 0, 0, 10), 5);
+            assert.strictEqual(safe_int(-5, 0, 0, 10), 0);
+            assert.strictEqual(safe_int(50, 0, 0, 10), 10);
+            assert.strictEqual(safe_int(50n, 0, 0, 10), 10);
+            assert.strictEqual(safe_int(7, 0, 7, 7), 7);
+        });
+        it('should return the empty_value as is, outside the range too', function () {
+            assert.strictEqual(safe_int(null, -1, 0, 10), -1);
+            assert.strictEqual(safe_int('abc', empty_value, 0, 10), empty_value);
+        });
+        it('should ignore a bound that is not a number', function () {
+            [NaN, null, undefined, {}, [], [5], 'abc', Symbol('q'), () => 5].forEach(function (junk) {
+                assert.strictEqual(safe_int(5, 0, junk, 10), 5);
+                assert.strictEqual(safe_int(-5, 0, junk, 10), -5);
+                assert.strictEqual(safe_int(50, 0, 0, junk), 50);
+                assert.strictEqual(safe_int(5, 0, junk, junk), 5);
+            });
+        });
+        it('should convert a bound the way it converts the input', function () {
+            assert.strictEqual(safe_int(50, 0, '0', '10'), 10);
+            assert.strictEqual(safe_int(-50, 0, '0', '10'), 0);
+            assert.strictEqual(safe_int(50, 0, 0n, 10n), 10);
+            assert.strictEqual(safe_int(9, 0, 0, 5.5), 5);
+            assert.strictEqual(safe_int(-9, 0, -5.5, 0), -5);
+        });
+        it('should round a fractional bound into the range, never out of it', function () {
+            assert.strictEqual(safe_int(0, 0, 1.5, 9), 2);
+            assert.strictEqual(safe_int(0, 0, -9, -1.5), -2);
+            assert.strictEqual(safe_int(0, 0, '1.5', 9), 2);
+            assert.ok(Object.is(safe_int(-9, 0, -0.5, 9), 0));
+        });
+        it('should never return -0 or NaN, whatever the bounds', function () {
+            assert.ok(Object.is(safe_int(-1, 0, -0, 5), 0));
+            assert.ok(Object.is(safe_int(1, 0, -5, -0), 0));
+            assert.ok(Object.is(safe_int(-0, 0, -0, -0), 0));
+            edge_values.forEach(function (min) {
+                edge_values.forEach(function (max) {
+                    const out = safe_int(5, 0, min.value, max.value);
+                    const label = `min=${min.label} max=${max.label}`;
+                    assert.ok(typeof out === 'number' && !Number.isNaN(out) && !Object.is(out, -0), label);
+                    assert.ok(Number.isInteger(out) || !Number.isFinite(out), label);
+                });
+            });
+        });
+        it('should let min win when it exceeds max, and take infinite bounds as given', function () {
+            assert.strictEqual(safe_int(5, 0, 10, 0), 10);
+            assert.strictEqual(safe_int(1e308, 0, -Infinity, Infinity), 1e308);
+            assert.strictEqual(safe_int(-1e308, 0, -Infinity, Infinity), -1e308);
+        });
+    });
 });

@@ -562,6 +562,10 @@ represented in the requested type.
 - [`safe_obj(input, empty_value = {})`](src/safe_obj.js)
 - [`safe_str(input, empty_value = '')`](src/safe_str.js)
 
+`min` and `max` are cleaned as well: a bound that is not a number is ignored,
+`safe_int` rounds a fractional bound into the range (1.5 as `min` is 2), and
+when `min` exceeds `max`, `min` wins.
+
 ⚠️ Note that `empty_value` is returned without additional type conversion.
 This is intentional — passing `null` makes invalid input detectable:
 
