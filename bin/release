@@ -24,6 +24,19 @@ if test -n "`git status -s`"; then
     exit 1
 fi
 
+# A release is made from main, with everything GitHub's main has: the tag
+# starts the publishing, whatever branch its commit is on
+if test "`git branch --show-current`" != main; then
+    echo error: a release is made from main >&2
+    exit 1
+fi
+
+git fetch --quiet origin main
+if ! git merge-base --is-ancestor origin/main HEAD; then
+    echo error: main is behind origin/main, pull first >&2
+    exit 1
+fi
+
 bin/test
 
 # Increase a version without committing it and making a tag
@@ -40,7 +53,7 @@ git commit -m "release v$version"
 # Create a tag
 git tag v$version
 
-# Submit changes to github; pushing the v* tag triggers the npm-publish
-# workflow, which runs the checks and publishes the package on npm
-git push
-git push --tags
+# Submit changes to github, main and this one tag together or neither; the v*
+# tag triggers the npm-publish workflow, which runs the checks and publishes
+# the package on npm
+git push --atomic origin main v$version

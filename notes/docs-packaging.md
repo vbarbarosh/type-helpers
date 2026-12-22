@@ -29,10 +29,11 @@ covered by README.
 
 ## Repository
 
-- `bin/release` never publishes: it commits the version, tags it and pushes
-  both; the `v*` tag runs `.github/workflows/npm-publish.yml`, which
-  publishes on npm by Trusted Publishing (OIDC, no token) and then deploys
-  the docs page. Release operations are intentionally manual and outside
-  automated agent workflows.
+- `bin/release` never publishes: from an up-to-date `main` it commits the
+  version, tags it and pushes both; the `v*` tag runs
+  `.github/workflows/npm-publish.yml`, which refuses a tag that is not on
+  `main`, publishes on npm by Trusted Publishing (OIDC, no token) and then
+  deploys the docs page. Release operations are intentionally manual and
+  outside automated agent workflows.
 - CI runs with `permissions: contents: read`; Dependabot watches npm and
   GitHub Actions monthly.
