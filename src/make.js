@@ -235,8 +235,8 @@ function discriminator_from_key(key, matched)
 // get, so refuse it instead of dropping it.
 function assert_valid_modifiers(expr)
 {
-    if (('type' in expr) && !is_array(expr.type)) {
-        // Not a shorthand: a type names its own parameters as it likes
+    if (!is_shorthand(expr)) {
+        // A type names its own parameters as it likes
         return;
     }
     if (expr.before && !is_fn(expr.before)) {
@@ -256,6 +256,24 @@ function assert_valid_modifiers(expr)
 function is_type_like(value)
 {
     return !!value && (is_str(value) || is_fn(value) || (typeof value === 'object'));
+}
+
+// An object is written short in two ways: without [type], or with a prop named [type],
+// whose own type is then wrapped into an array.
+function is_shorthand(expr)
+{
+    return !('type' in expr) || is_array(expr.type);
+}
+
+function obj_from_shorthand(expr)
+{
+    assert_valid_modifiers(expr);
+    // [optional] was already read by the enclosing obj
+    const {nullable, before, after, optional, ...props} = expr;
+    if (is_array(expr.type)) {
+        props.type = expr.type[0];
+    }
+    return {type: 'obj', props, nullable, before, after};
 }
 
 // A type that expands itself through defaults ({a: {b: 'a'}}, or an array of
@@ -299,25 +317,12 @@ function make_impl(input, expr, types, alias_path)
     }
 
     // 🩼 When `expr` is an object, it is the same as `{type: 'obj', props: ...}`, unless it has `type` property.
-    //    Reserved modifiers stay modifiers here (`optional` was already read by the enclosing obj);
-    //    a prop with one of these names needs the explicit {type: 'obj', props: {...}} form.
-    if (!('type' in expr)) {
-        assert_valid_modifiers(expr);
-        const {nullable, before, after, optional, ...props} = expr;
-        // Through make_impl, not make: rewriting an expression is not a level of depth
-        return make_impl(input, {type: 'obj', props, nullable, before, after}, types, alias_path);
-    }
+    //    Reserved modifiers stay modifiers here; a prop with one of these names needs the
+    //    explicit {type: 'obj', props: {...}} form.
     // 🩼 A way to remove special meaning from `type` property is to wrap its value into array
-    if (is_array(expr.type)) {
-        assert_valid_modifiers(expr);
-        const {type, nullable, before, after, optional, ...props} = expr;
-        return make_impl(input, {
-            type: 'obj',
-            props: {type: type[0], ...props},
-            nullable,
-            before,
-            after,
-        }, types, alias_path);
+    if (is_shorthand(expr)) {
+        // Through make_impl, not make: rewriting an expression is not a level of depth
+        return make_impl(input, obj_from_shorthand(expr), types, alias_path);
     }
 
     // 🤯 {type: 'array', of: 'int', min: 5, nullable: true}
@@ -357,7 +362,7 @@ function make_impl(input, expr, types, alias_path)
         if (typeof custom_type !== 'object') {
             throw new Error(`Invalid custom type: ${type_label(expr.type)}`);
         }
-        if ('type' in custom_type) {
+        if (!is_shorthand(custom_type)) {
             if (alias_path.includes(expr.type)) {
                 throw new Error(`Circular type alias: ${[...alias_path, expr.type].join(' -> ')}`);
             }
@@ -369,12 +374,10 @@ function make_impl(input, expr, types, alias_path)
             // }
             return make_impl(input, {...custom_type, ...expr, type: custom_type.type}, types, [...alias_path, expr.type]);
         }
-        // Custom type defined without [type] property is a set of props for [obj].
-        // What the expression that referred to it adds stays on top, as in the alias branch.
-        assert_valid_modifiers(custom_type);
+        // Custom type written short is a set of props for [obj]. What the expression that
+        // referred to it adds stays on top, as in the alias branch, never among the props.
         const {type, optional, ...use_site} = expr;
-        const {nullable, before, after, optional: own_optional, ...props} = custom_type;
-        return make_impl(input, {type: 'obj', props, nullable, before, after, ...use_site}, types, alias_path);
+        return make_impl(input, {...obj_from_shorthand(custom_type), ...use_site}, types, alias_path);
     }
 
     throw new Error(`Invalid type: ${type_label(expr.type)}`);

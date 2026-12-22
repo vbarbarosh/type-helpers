@@ -197,11 +197,27 @@ describe('make', function () {
             ];
             const as_props = {position: {top: 'int', left: 'int'}};
             const as_obj = {position: {type: 'obj', props: {top: 'int', left: 'int'}}};
+            // the same with a prop named type
+            const as_props_typed = {position: {top: 'int', type: ['str'], left: 'int'}};
+            const as_obj_typed = {position: {type: 'obj', props: {top: 'int', type: 'str', left: 'int'}}};
             edge_values.forEach(function (item) {
                 exprs.forEach(function (expr, i) {
                     assert.deepStrictEqual(make(item.value, expr, as_props), make(item.value, expr, as_obj), `${item.label} #${i}`);
+                    assert.deepStrictEqual(make(item.value, expr, as_props_typed), make(item.value, expr, as_obj_typed), `${item.label} #${i}, typed`);
                 });
             });
+        });
+        it('should give what an expression adds to the registry type it refers to, never to the props of that type', function () {
+            const types = {shape: {type: ['str'], w: 'int'}};
+            const transform = v => ({type: v.kind, w: v.width});
+            assert.deepStrictEqual(make({kind: 'box', width: 5}, {type: 'shape', transform}, types), {type: 'box', w: 5});
+            // no parameter of obj, so it is ignored, as with {type: 'obj'}
+            assert.deepStrictEqual(make({type: 'box', w: 5}, {type: 'shape', default: 5}, types), {type: 'box', w: 5});
+        });
+        it('should keep the order of the schema when type is escaped as an object property', function () {
+            const expr = {w: 'int', type: ['str'], h: 'int'};
+            assert.deepStrictEqual(Object.keys(make({}, expr)), ['w', 'type', 'h']);
+            assert.deepStrictEqual(Object.keys(make({}, 'shape', {shape: expr})), ['w', 'type', 'h']);
         });
         it('should strip optional from props when type is escaped as an object property', function () {
             assert.deepStrictEqual(make({}, {x: {type: ['str'], optional: true}}), {});

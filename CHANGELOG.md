@@ -14,6 +14,9 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
   type. It was padded with `null` where the type lets `null` through:
   `{type: 'any', default: 'auto'}`, an `enum` that allows it, a function.
   Without `of` it is padded with `undefined`, as a `tuple` is.
+- `make`: a registered type written as `{type: ['str'], w: 'int'}` takes what
+  an expression adds to it, a `transform` for example; it became one more
+  property. The output of this form keeps the order of the schema.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.
