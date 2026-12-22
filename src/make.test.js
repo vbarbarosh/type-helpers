@@ -133,6 +133,19 @@ describe('make', function () {
             assert.throws(() => make(5, 'a', {...types, d: 'e'}), new Error('Invalid type: e'));
             assert.throws(() => make(5, 'a', {...types, d: []}), new Error('Type defined as array'));
         });
+        it('should keep a parameter of a custom type when the expression has it undefined', function () {
+            const types = {
+                size: {type: 'int', min: 0, max: 100, default: 7},
+                small: {type: 'size', max: undefined, default: undefined},
+                rect: {w: 'int', after: v => ({...v, area: v.w*v.w})},
+            };
+            assert.strictEqual(make(5000, {type: 'size', max: undefined}, types), 100);
+            assert.strictEqual(make('junk', {type: 'size', default: undefined}, types), 7);
+            assert.deepStrictEqual([5000, 'junk'].map(v => make(v, 'small', types)), [100, 7]);
+            assert.deepStrictEqual(make({w: 2}, {type: 'rect', after: undefined}, types), {w: 2, area: 4});
+            // null is a value: it takes the limit away
+            assert.strictEqual(make(5000, {type: 'size', max: null}, types), 5000);
+        });
         it('should accept a string registry entry as an alias by name', function () {
             assert.strictEqual(make(5, 'id', {id: 'str'}), '5');
             assert.strictEqual(make('7', 'id', {id: 'uint', uint: {type: 'int', min: 0}}), 7);
@@ -383,6 +396,10 @@ describe('make', function () {
         });
         it('should return default when input is not in options', function () {
             assert.deepStrictEqual(make('x', {type: 'enum', options: ['foo', 'bar'], default: 'bar'}), 'bar');
+        });
+        it('should return the first option when default is undefined', function () {
+            assert.strictEqual(make('x', {type: 'enum', options: ['foo', 'bar'], default: undefined}), 'foo');
+            assert.strictEqual(make('x', {type: 'enum', options: ['foo', 'bar'], default: null}), null);
         });
         it('should return default when input cannot be used as a transform key', function () {
             const input = Object.create(null);

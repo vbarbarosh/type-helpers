@@ -30,6 +30,10 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
   levels deep, one more than before, and arrays in arrays 256, two more.
 - `make`: calls that a time limit of Node's `vm` ended no longer count for the
   depth of later ones. After some fifty of them every nested input was refused.
+- `make`: a parameter that is `undefined` counts as not given. Written next to
+  the name of a registered type it took away what that type had:
+  `{type: 'size', max: undefined}` had no `max`. An `enum` with
+  `default: undefined` gives its first option.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.

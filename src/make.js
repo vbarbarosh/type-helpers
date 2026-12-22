@@ -74,10 +74,7 @@ const standard_types = {
         if (params.options.includes(tmp)) {
             return tmp;
         }
-        if ('default' in params) {
-            return params.default;
-        }
-        return params.options[0];
+        return params.default === undefined ? params.options[0] : params.default;
     },
     // {type: 'array', of: __type__, min: 0, nullable: false, before: input => input, after: out => out}
     array: function (input, params, types) {
@@ -305,9 +302,22 @@ function expand_aliases(expr, types)
             throw new Error(`Circular type alias: ${[...path, out.type].join(' -> ')}`);
         }
         path.push(out.type);
-        out = is_str(custom_type) ? {...out, type: custom_type} : {...custom_type, ...out, type: custom_type.type};
+        out = is_str(custom_type) ? {...out, type: custom_type} : {...merge_params(custom_type, out), type: custom_type.type};
         // The name of a built-in is the end of a chain, also when the registry has that name
         custom_type = has_own(standard_types, out.type) ? undefined : get_own(types, out.type);
+    }
+    return out;
+}
+
+// The topmost parameters have priority, but one that is undefined was not given:
+// {type: 'size', max: undefined} keeps the max of size.
+function merge_params(custom_type, expr)
+{
+    const out = {...custom_type, ...expr};
+    for (const key of Object.keys(custom_type)) {
+        if (out[key] === undefined) {
+            out[key] = custom_type[key];
+        }
     }
     return out;
 }
@@ -414,7 +424,7 @@ function make_impl(input, expr, types)
         // Custom type written short is a set of props for [obj]. What the expression that
         // referred to it adds stays on top, as with an alias, never among the props.
         const {type, optional, ...use_site} = expr;
-        return make_impl(input, {...obj_from_shorthand(custom_type), ...use_site}, types);
+        return make_impl(input, merge_params(obj_from_shorthand(custom_type), use_site), types);
     }
 
     throw new Error(`Invalid type: ${type_label(expr.type)}`);
