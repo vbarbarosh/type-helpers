@@ -244,9 +244,10 @@ assert.strictEqual(make(null, {type: 'bool', default: true}), true);
 Numbers and numeric strings are truncated toward zero and clamped into
 `[min, max]`; booleans and bigints convert the same way (`true` → `1`,
 `10n` → `10`). When omitted, `min`/`max` default to the safe-integer range,
-so `±Infinity` clamps instead of making `default`. Everything else makes
-`default` (clamped as well). ⚠️ Note that `''` and whitespace-only strings
-are numeric — they coerce to `0`.
+so `±Infinity` clamps instead of making `default`. A fraction in `min` or
+`max` is rounded into the range: `min: 1.5` is the same as `min: 2`.
+Everything else makes `default` (clamped as well). ⚠️ Note that `''` and
+whitespace-only strings are numeric — they coerce to `0`.
 
 ```js
 assert.strictEqual(make('15.999', 'int'), 15);

@@ -17,6 +17,9 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
 - `make`: a registered type written as `{type: ['str'], w: 'int'}` takes what
   an expression adds to it, a `transform` for example; it became one more
   property. The output of this form keeps the order of the schema.
+- `make`: a fraction in `min` or `max` of an `int` is rounded into the range,
+  as `safe_int` does it: `min: 1.5` no longer lets 1 through. A range with no
+  integer in it, 0.2 to 0.8, throws an error.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.

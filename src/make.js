@@ -31,8 +31,9 @@ const standard_types = {
     },
     // {type: 'int', min: 0, max: 100, default: 0, nullable: false, before: input => input, after: out => out}
     int: function (input, params) {
-        const min = safe_int(params.min, Number.MIN_SAFE_INTEGER);
-        const max = safe_int(params.max, Number.MAX_SAFE_INTEGER);
+        // A fraction is rounded into the range: 1 is not at least 1.5
+        const min = safe_int(Math.ceil(safe_float(params.min, Number.MIN_SAFE_INTEGER)));
+        const max = safe_int(Math.floor(safe_float(params.max, Number.MAX_SAFE_INTEGER)));
         if (min > max) {
             throw new Error(`[type=int] min should not exceed max: min=${min}, max=${max}`);
         }
