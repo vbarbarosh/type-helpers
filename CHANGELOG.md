@@ -26,6 +26,8 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
 - `make`: a type reached through a long chain of names ends with the error
   `Type recursion too deep` when it is nested too deep; the stack overflowed
   before that. A chain that comes back to itself is reported for `null` too.
+- `make`: a short array takes about a quarter of the time. A tree can be 128
+  levels deep, one more than before, and arrays in arrays 256, two more.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.

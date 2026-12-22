@@ -42,10 +42,9 @@ This puts it in a different category from zod/yup/io-ts. One sharpening of
 that claim is in [correctness.md](correctness.md) §2 (union without
 `default` throws on data).
 
-A notable structural detail: the spec language is self-hosting — the
-`array` type normalizes its own params by calling
-`make(params, {of: {type: 'any', default: 'raw'}, min: {type: 'int', min: 0}})`
-(`src/make.js:77`).
+The spec language can describe its own expressions, and until 2026-12-22 the
+`array` type normalized its `of` and `min` by a `make` of their own. It reads
+them directly now: for a small array that call cost more than its items.
 
 ## Entry points
 

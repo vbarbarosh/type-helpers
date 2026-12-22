@@ -53,15 +53,15 @@ describe('make', function () {
             const tree = levels => nest({label: 'x', children: []}, v => ({label: 'n', children: [v]}), levels);
             const as_props = {node: {label: 'str', children: {type: 'array', of: 'node'}}};
             const as_obj = {node: {type: 'obj', props: {label: 'str', children: {type: 'array', of: 'node'}}}};
-            // An object and its array are two levels of depth: 127 levels of such a tree fit under the cap of 256
-            assert.deepStrictEqual(make(tree(127), 'node', as_props), tree(127));
-            assert.deepStrictEqual(make(tree(127), 'node', as_obj), tree(127));
-            assert.throws(() => make(tree(128), 'node', as_props), expected);
-            assert.throws(() => make(tree(128), 'node', as_obj), expected);
+            // An object and its array are two levels of depth: 128 levels of such a tree fit under the cap of 256
+            assert.deepStrictEqual(make(tree(128), 'node', as_props), tree(128));
+            assert.deepStrictEqual(make(tree(128), 'node', as_obj), tree(128));
+            assert.throws(() => make(tree(129), 'node', as_props), expected);
+            assert.throws(() => make(tree(129), 'node', as_obj), expected);
             // An array of arrays is one level of depth each
             const arrays = levels => nest([], v => [v], levels);
-            assert.deepStrictEqual(make(arrays(254), 'a', {a: {type: 'array', of: 'a'}}), arrays(254));
-            assert.throws(() => make(arrays(255), 'a', {a: {type: 'array', of: 'a'}}), expected);
+            assert.deepStrictEqual(make(arrays(256), 'a', {a: {type: 'array', of: 'a'}}), arrays(256));
+            assert.throws(() => make(arrays(257), 'a', {a: {type: 'array', of: 'a'}}), expected);
         });
         it('should throw "Type recursion too deep", never a stack overflow, in a fresh process', function () {
             // A fresh process is the worst case: frames are larger before the code is optimized.

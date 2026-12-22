@@ -81,24 +81,23 @@ const standard_types = {
     },
     // {type: 'array', of: __type__, min: 0, nullable: false, before: input => input, after: out => out}
     array: function (input, params, types) {
-        const conf = make(params, {
-            of: {type: 'any', default: 'raw'},
-            min: {type: 'int', min: 0}
-        }, types);
+        // Read directly, not by a make of their own: for a small array that cost more than its items
+        const of = get_own(params, 'of') === undefined ? 'raw' : params.of;
+        const min = safe_int(get_own(params, 'min'), 0, 0);
         let out;
         if (is_array(input)) {
             // Array.from visits holes (map skips them), so sparse input yields defaults, not holes
-            out = Array.from(input, v => make(v, conf.of, types));
+            out = Array.from(input, v => make(v, of, types));
         }
-        else if (conf.min > 0) {
-            out = [make(input, conf.of, types)];
+        else if (min > 0) {
+            out = [make(input, of, types)];
         }
         else {
             out = [];
         }
-        while (out.length < conf.min) {
+        while (out.length < min) {
             // undefined, not null: a missing item gets the default of its type, as in a tuple
-            out.push(make(undefined, conf.of, types));
+            out.push(make(undefined, of, types));
         }
         return out;
     },

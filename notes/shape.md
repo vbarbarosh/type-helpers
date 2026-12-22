@@ -28,10 +28,10 @@ Two structural properties follow from this (both verified, see below):
    declarative core is a genuine canonicalizer.
 
 Mechanically it's a small recursive interpreter over an expression DSL with an
-extensible environment (the `types` registry). A telling detail: `array`
-normalizes *its own params* by calling `make(params, {of: ..., min: 0})` — the
-spec language is self-hosting. Specs are just data, normalized by the same
-machinery.
+extensible environment (the `types` registry). Specs are just data, and the
+same machinery can normalize them: `array` did that with *its own params*, by
+`make(params, {of: ..., min: 0})`, until reading them directly proved several
+times faster for small arrays.
 
 ## What the declarative core can express
 

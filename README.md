@@ -520,8 +520,8 @@ Custom types can reference each other (see the `tabs`/`tab` example in
 `node: {label: 'str', children: {type: 'array', of: 'node'}}` — as long as
 the recursion bottoms out through defaults. Expansion is capped at 256
 nested `make` calls, one for each prop, item or union option on the way down:
-127 levels of such a `node` tree (an object and its array are two calls), or
-254 levels of an array of arrays, however the type is written. Deeper input,
+128 levels of such a `node` tree (an object and its array are two calls), or
+256 levels of an array of arrays, however the type is written. Deeper input,
 or a type that expands itself forever, throws `Type recursion too deep`. The
 cap is low on purpose: it has to fire while the JavaScript stack still holds.
 A function type receives the full expression
