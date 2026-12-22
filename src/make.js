@@ -277,9 +277,45 @@ function obj_from_shorthand(expr)
     return {type: 'obj', props, nullable, before, after};
 }
 
+// A custom type expressed as another one: by its name alone ({id: 'str'}), or with
+// parameters of its own ({id: {type: 'int', min: 1}}).
+function is_alias(custom_type)
+{
+    if (is_str(custom_type)) {
+        return true;
+    }
+    return !!custom_type && (typeof custom_type === 'object') && !is_array(custom_type) && !is_shorthand(custom_type);
+}
+
+// ✳️ type aliases (custom types expressed as another custom types — topmost properties should have priority)
+// const types = {
+//     int_0_100: {type: 'int', min: 0, max: 100, default: 1},
+//     // The intention here - is to reuse type int_0_100 the way it was configured, just set max to 10.
+//     int_0_10: {type: 'int_0_100', max: 10},
+// }
+// A chain of names is followed in a loop. A call per name is not counted by the depth,
+// so with a long chain the stack would end before the cap fires.
+function expand_aliases(expr, types)
+{
+    const path = [];
+
+    let out = expr;
+    let custom_type = get_own(types, expr.type);
+    while (is_alias(custom_type)) {
+        if (path.includes(out.type)) {
+            throw new Error(`Circular type alias: ${[...path, out.type].join(' -> ')}`);
+        }
+        path.push(out.type);
+        out = is_str(custom_type) ? {...out, type: custom_type} : {...custom_type, ...out, type: custom_type.type};
+        // The name of a built-in is the end of a chain, also when the registry has that name
+        custom_type = has_own(standard_types, out.type) ? undefined : get_own(types, out.type);
+    }
+    return out;
+}
+
 // A type that expands itself through defaults ({a: {b: 'a'}}, or an array of
-// itself with min > 0) recurses forever; the alias-path guard only covers
-// name -> name alias chains. Every level of the value (a prop, an item, a union
+// itself with min > 0) recurses forever; the circular check of the aliases only
+// covers name -> name chains. Every level of the value (a prop, an item, a union
 // option) passes through make(), so depth is capped here. The cap has to fire
 // while the JavaScript stack still holds: measured in fresh processes, the stack
 // ends after about 350 to 800 nested calls, depending on the types and the runtime.
@@ -296,21 +332,21 @@ function make(input, expr, types)
     }
     depth++;
     try {
-        return make_impl(input, expr, types, []);
+        return make_impl(input, expr, types);
     }
     finally {
         depth--;
     }
 }
 
-function make_impl(input, expr, types, alias_path)
+function make_impl(input, expr, types)
 {
     if (!expr) {
         throw new Error('Empty expressions are not allowed');
     }
 
     if (is_str(expr) || is_fn(expr)) {
-        return make_impl(input, {type: expr}, types, alias_path);
+        return make_impl(input, {type: expr}, types);
     }
 
     if (typeof expr !== 'object') {
@@ -323,7 +359,7 @@ function make_impl(input, expr, types, alias_path)
     // 🩼 A way to remove special meaning from `type` property is to wrap its value into array
     if (is_shorthand(expr)) {
         // Through make_impl, not make: rewriting an expression is not a level of depth
-        return make_impl(input, obj_from_shorthand(expr), types, alias_path);
+        return make_impl(input, obj_from_shorthand(expr), types);
     }
 
     // 🤯 {type: 'array', of: 'int', min: 5, nullable: true}
@@ -347,7 +383,10 @@ function make_impl(input, expr, types, alias_path)
         return convert(input => expr.type(input, expr, types));
     }
 
-    let custom_type = get_own(types, expr.type);
+    const custom_type = get_own(types, expr.type);
+    if (is_alias(custom_type)) {
+        return make_impl(input, expand_aliases(expr, types), types);
+    }
     if (custom_type) {
         if (is_fn(custom_type)) {
             return convert(input => custom_type(input, expr, types));
@@ -356,29 +395,13 @@ function make_impl(input, expr, types, alias_path)
             // 💎 Could be a tuple
             throw new Error('Type defined as array');
         }
-        if (is_str(custom_type)) {
-            // An alias by name: {id: 'str'} is {id: {type: 'str'}}
-            custom_type = {type: custom_type};
-        }
         if (typeof custom_type !== 'object') {
             throw new Error(`Invalid custom type: ${type_label(expr.type)}`);
         }
-        if (!is_shorthand(custom_type)) {
-            if (alias_path.includes(expr.type)) {
-                throw new Error(`Circular type alias: ${[...alias_path, expr.type].join(' -> ')}`);
-            }
-            // ✳️ type aliases (custom types expressed as another custom types — topmost properties should have priority)
-            // const types = {
-            //     int_0_100: {type: 'int', min: 0, max: 100, default: 1},
-            //     // The intention here - is to reuse type int_0_100 the way it was configured, just set max to 10.
-            //     int_0_10: {type: 'int_0_100', max: 10},
-            // }
-            return make_impl(input, {...custom_type, ...expr, type: custom_type.type}, types, [...alias_path, expr.type]);
-        }
         // Custom type written short is a set of props for [obj]. What the expression that
-        // referred to it adds stays on top, as in the alias branch, never among the props.
+        // referred to it adds stays on top, as with an alias, never among the props.
         const {type, optional, ...use_site} = expr;
-        return make_impl(input, {...obj_from_shorthand(custom_type), ...use_site}, types, alias_path);
+        return make_impl(input, {...obj_from_shorthand(custom_type), ...use_site}, types);
     }
 
     throw new Error(`Invalid type: ${type_label(expr.type)}`);

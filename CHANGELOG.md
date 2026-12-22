@@ -23,6 +23,9 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
 - `make`: the `transform` of an `enum` is called with the input alone. It also
   got the whole expression, which `transform: safe_int` took for its
   `empty_value`.
+- `make`: a type reached through a long chain of names ends with the error
+  `Type recursion too deep` when it is nested too deep; the stack overflowed
+  before that. A chain that comes back to itself is reported for `null` too.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.

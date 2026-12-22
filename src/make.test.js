@@ -74,6 +74,10 @@ describe('make', function () {
                     props: () => make(tree, 'node', {node: {label: 'str', children: {type: 'array', of: 'node'}}}),
                     obj: () => make(tree, 'node', {node: {type: 'obj', props: {label: 'str', children: {type: 'array', of: 'node'}}}}),
                     array: () => make(nest([], v => [v]), 'a', {a: {type: 'array', of: 'a'}}),
+                    aliases: () => make(nest([], v => [v]), 'a0', {
+                        ...Object.fromEntries(Array.from({length: 12}, (_, i) => ['a' + i, {type: 'a' + (i + 1)}])),
+                        a12: {type: 'array', of: 'a0'},
+                    }),
                     fn: () => make(tree, 'node', {node: (v, expr, types) => ({children: make(v && v.children, {type: 'array', of: 'node'}, types)})}),
                     defaults: () => make(null, 'a', {a: {b: 'a'}}),
                 };
@@ -86,7 +90,7 @@ describe('make', function () {
                     console.log(error.message);
                 }
             `;
-            ['props', 'obj', 'array', 'fn', 'defaults'].forEach(function (name) {
+            ['props', 'obj', 'array', 'aliases', 'fn', 'defaults'].forEach(function (name) {
                 [0, 2000].forEach(function (frames) {
                     const actual = spawnSync(process.execPath, ['-e', script, name, String(frames)], {encoding: 'utf8'}).stdout.trim();
                     assert.strictEqual(actual, 'Type recursion too deep: circular type or overly deep input', `${name}, ${frames} frames deep`);
@@ -104,6 +108,16 @@ describe('make', function () {
         it('should resolve only own properties as type names', function () {
             assert.throws(() => make('', 'constructor'), new Error('Invalid type: constructor'));
             assert.strictEqual(make('foo', 'constructor', {constructor: v => `[${v}]`}), '[foo]');
+        });
+        it('should follow a chain of aliases to its end, the topmost parameters having priority', function () {
+            const types = {a: {type: 'b', max: 10}, b: 'c', c: {type: 'd', min: 5, max: 50}, d: {type: 'int', min: 0, default: 7}};
+            assert.deepStrictEqual([99, -1, 'junk'].map(v => make(v, 'a', types)), [10, 5, 7]);
+            assert.strictEqual(make(99, {type: 'a', max: 20}, types), 20);
+            assert.throws(() => make(5, 'a', {...types, d: 'b'}), new Error('Circular type alias: a -> b -> c -> d -> b'));
+            // the end of a chain is checked as if it was asked for directly
+            assert.throws(() => make(5, 'a', {...types, int: 'str'}), new Error('Custom type shadows built-in: int'));
+            assert.throws(() => make(5, 'a', {...types, d: 'e'}), new Error('Invalid type: e'));
+            assert.throws(() => make(5, 'a', {...types, d: []}), new Error('Type defined as array'));
         });
         it('should accept a string registry entry as an alias by name', function () {
             assert.strictEqual(make(5, 'id', {id: 'str'}), '5');
