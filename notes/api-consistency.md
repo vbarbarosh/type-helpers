@@ -15,7 +15,8 @@
 - `null`/`undefined`/`NaN` uniformly map to `empty_value` across
   `safe_bool/int/float` and to defaults inside `make`'s scalar types.
 - `-0` is normalized to `0` everywhere it can leak out (`safe_int`,
-  `safe_float` via `||0`; `safe_str` via `Object.is(input, -0)` → `'0'`).
+  `safe_float` via `||0`; `safe_str` via `Object.is(input, -0)` → `'0'`;
+  `enum` and `tags`, whose options match it as `0`).
 - Numeric-string semantics are the `*1` family (`'1e3'` → 1000, `'0x1F'` → 31,
   `' 42 '` → 42, `'12px'` → reject), consistently in both `safe_int` and
   `safe_float`, all pinned by tests.

@@ -301,7 +301,7 @@ assert.strictEqual(make(Infinity, 'str'), '');
 
 Returns input when it is one of `options` (SameValueZero, like
 `Array.prototype.includes`: `NaN` can be an option, and `-0` matches `0` and
-is returned as `-0`); otherwise returns `default` (or the first option when
+comes out as `0`); otherwise returns `default` (or the first option when
 no `default` was given) — ⚠️ `default` is returned as-is, without being
 checked against `options`. The optional `transform`
 (a function or a `{from: to}` object) is applied to input before the lookup —

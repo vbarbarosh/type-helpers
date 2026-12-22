@@ -403,6 +403,10 @@ describe('make', function () {
         it('should return default when input is not in options', function () {
             assert.deepStrictEqual(make('x', {type: 'enum', options: ['foo', 'bar'], default: 'bar'}), 'bar');
         });
+        it('should return 0 for -0', function () {
+            assert.strictEqual(make(-0, {type: 'enum', options: [1, 0]}), 0);
+            assert.strictEqual(make('zero', {type: 'enum', options: [1, 0], transform: {zero: -0}}), 0);
+        });
         it('should return the first option when default is undefined', function () {
             assert.strictEqual(make('x', {type: 'enum', options: ['foo', 'bar'], default: undefined}), 'foo');
             assert.strictEqual(make('x', {type: 'enum', options: ['foo', 'bar'], default: null}), null);
@@ -476,6 +480,7 @@ describe('make', function () {
         });
         it('should remove duplicates', function () {
             assert.deepStrictEqual(make(['bar', 'foo', 'bar', 'foo'], {type: 'tags', options: ['foo', 'bar']}), ['bar', 'foo']);
+            assert.deepStrictEqual(make([NaN, -0, 0, NaN], {type: 'tags', options: [0, NaN]}), [NaN, 0]);
         });
     });
     describe('built-in types • obj', function () {

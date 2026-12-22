@@ -72,7 +72,8 @@ const standard_types = {
             }
         }
         if (params.options.includes(tmp)) {
-            return tmp;
+            // includes takes -0 for 0
+            return (tmp === 0) ? 0 : tmp;
         }
         return params.default === undefined ? params.options[0] : params.default;
     },
@@ -113,19 +114,16 @@ const standard_types = {
             throw new Error('[type=tags] should have options defined');
         }
         const all = new Set(params.options);
-        const out = [];
+        // A Set keeps the order of the input, each value once, and -0 as 0
+        const taken = new Set();
         if (is_array(input)) {
-            const taken = new Set();
             input.forEach(function (tmp) {
                 if (all.has(tmp)) {
-                    if (!taken.has(tmp)) {
-                        taken.add(tmp);
-                        out.push(tmp);
-                    }
+                    taken.add(tmp);
                 }
             });
         }
-        return out;
+        return Array.from(taken);
     },
     // {type: 'obj', props: {...}, transform: v => v, nullable: false, before: input => input, after: out => out}
     obj: function (input, params, types) {

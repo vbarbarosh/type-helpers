@@ -37,6 +37,8 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
 - `make`: three wrong expressions throw an error instead of meaning something
   else: `type: ['str', 'int']` (the second was dropped), `props` that is not an
   object (it gave `{}`), and a hole among the `items` of a `tuple`.
+- `make`: `-0` comes out of an `enum` and of `tags` as `0`, as it does from
+  every other type.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.
