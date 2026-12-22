@@ -37,6 +37,12 @@ if ! git merge-base --is-ancestor origin/main HEAD; then
     exit 1
 fi
 
+# Every change of the code writes its line under "Unreleased" as it is made
+if ! grep -q '^## Unreleased$' CHANGELOG.md; then
+    echo error: CHANGELOG.md has no section Unreleased >&2
+    exit 1
+fi
+
 bin/test
 
 # Increase a version without committing it and making a tag
@@ -46,6 +52,9 @@ npm version $1 --no-git-tag-version
 npm run build --if-present
 
 version=$(node -e 'console.log(require("./package.json").version)')
+
+# What stood under "Unreleased" is what this version changes
+sed -i "s|^## Unreleased$|## $version - `date +%Y/%m/%d`|" CHANGELOG.md
 
 git add .
 git commit -m "release v$version"

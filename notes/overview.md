@@ -75,7 +75,8 @@ A notable structural detail: the spec language is self-hosting — the
   `engines: node >= 22`; Dependabot for npm and actions.
 - Release: `bin/release major|minor|patch` — tests, version bump, commit,
   tag, then push of `main` and that tag together; it stops at uncommitted
-  changes, on any branch but `main`, and when `main` is behind GitHub's. The
+  changes, on any branch but `main`, when `main` is behind GitHub's, and when
+  `CHANGELOG.md` has no section `Unreleased`, which becomes the version. The
   pushed `v*` tag runs `.github/workflows/npm-publish.yml`, which checks that
   the tag is on `main` and matches the version, runs the checks, publishes on
   npm by Trusted Publishing (OIDC, no token) and deploys the README as the

@@ -22,6 +22,8 @@ objects.
 npm install @vbarbarosh/type-helpers
 ```
 
+What each version changes: [CHANGELOG.md](CHANGELOG.md).
+
 ## 🎯 Motivation
 
 1. Generate well-typed objects initialized from an untrusted source
