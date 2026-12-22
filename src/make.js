@@ -319,7 +319,9 @@ function expand_aliases(expr, types)
 // while the JavaScript stack still holds: measured in fresh processes, the stack
 // ends after about 350 to 800 nested calls, depending on the types and the runtime.
 const max_depth = 256;
+
 let depth = 0;
+let is_reset_queued = false;
 
 /**
  * Make values from spec. Kind of class/type factory.
@@ -329,6 +331,10 @@ function make(input, expr, types)
     if (depth >= max_depth) {
         throw new Error('Type recursion too deep: circular type or overly deep input');
     }
+    if (!is_reset_queued) {
+        Promise.resolve().then(reset_depth);
+        is_reset_queued = true;
+    }
     depth++;
     try {
         return make_impl(input, expr, types);
@@ -336,6 +342,14 @@ function make(input, expr, types)
     finally {
         depth--;
     }
+}
+
+// A time limit of Node's vm module ends a call without its [finally], and the depth stays up.
+// make is synchronous: when a promise is settled no call is running, so the depth is zero.
+function reset_depth()
+{
+    is_reset_queued = false;
+    depth = 0;
 }
 
 function make_impl(input, expr, types)

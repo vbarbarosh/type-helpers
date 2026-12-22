@@ -7,6 +7,7 @@ const safe_int = require('./safe_int');
 const safe_str = require('./safe_str');
 const {describe, it} = require('node:test');
 const {spawnSync} = require('node:child_process');
+const vm = require('node:vm');
 
 const SP = Symbol();
 
@@ -62,6 +63,19 @@ describe('make', function () {
             const arrays = levels => nest([], v => [v], levels);
             assert.deepStrictEqual(make(arrays(256), 'a', {a: {type: 'array', of: 'a'}}), arrays(256));
             assert.throws(() => make(arrays(257), 'a', {a: {type: 'array', of: 'a'}}), expected);
+        });
+        it('should forget the depth of a call that a time limit ended', async function () {
+            // Every such call leaves about 60 levels behind: five of them would fill the cap
+            let expr = () => { for (;;) {} };
+            for (let i = 0; i < 60; i++) {
+                expr = {a: expr};
+            }
+            const context = vm.createContext({fn: () => make({}, expr)});
+            for (let i = 0; i < 6; i++) {
+                assert.throws(() => vm.runInContext('fn()', context, {timeout: 20}), {code: 'ERR_SCRIPT_EXECUTION_TIMEOUT'});
+                await null;
+            }
+            assert.deepStrictEqual(make({a: {b: 5}}, {a: {b: 'int'}}), {a: {b: 5}});
         });
         it('should throw "Type recursion too deep", never a stack overflow, in a fresh process', function () {
             // A fresh process is the worst case: frames are larger before the code is optimized.
