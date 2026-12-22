@@ -3,6 +3,7 @@ const edge_values = require('./edge_values');
 const is_num = require('./is_num');
 const is_str = require('./is_str');
 const make = require('./make');
+const safe_int = require('./safe_int');
 const safe_str = require('./safe_str');
 const {describe, it} = require('node:test');
 const {spawnSync} = require('node:child_process');
@@ -343,6 +344,11 @@ describe('make', function () {
         });
         it('should apply transform function', function () {
             assert.deepStrictEqual(make('BAR', {type: 'enum', options: ['foo', 'bar'], transform: v => safe_str(v).toLowerCase()}), 'bar');
+        });
+        it('should call transform with the input alone', function () {
+            // safe_int would take a second argument for its empty_value
+            assert.strictEqual(make('junk', {type: 'enum', options: [1, 0], transform: safe_int}), 0);
+            assert.strictEqual(make('x', {type: 'enum', options: [1, 2], transform: (...args) => args.length}), 1);
         });
         it('should apply transform object', function () {
             assert.deepStrictEqual(make('BAR', {type: 'enum', options: ['foo', 'bar'], transform: {BAR: 'bar'}}), 'bar');

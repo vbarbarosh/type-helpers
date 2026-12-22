@@ -20,6 +20,9 @@ What changes for those who upgrade. Versions before 0.3.0 are not listed.
 - `make`: a fraction in `min` or `max` of an `int` is rounded into the range,
   as `safe_int` does it: `min: 1.5` no longer lets 1 through. A range with no
   integer in it, 0.2 to 0.8, throws an error.
+- `make`: the `transform` of an `enum` is called with the input alone. It also
+  got the whole expression, which `transform: safe_int` took for its
+  `empty_value`.
 - `safe_int`, `safe_float`: `min` and `max` are cleaned like the input, so
   `NaN` as a bound no longer makes the result `NaN`, and `safe_int` no longer
   returns a fraction.

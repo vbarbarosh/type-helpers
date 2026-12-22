@@ -67,7 +67,7 @@ const standard_types = {
                 }
                 break;
             case 'function':
-                tmp = params.transform(input, params);
+                tmp = params.transform(input);
                 break;
             }
         }
